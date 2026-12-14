@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Alcon IES Private-Label Tool</title>
+<script src="config.js"></script>
+<style>
+  /* Alcon Lighting look: navy header, bright blue accents, white cards on a light background.
+     Change these values to fine-tune the brand colors. */
+  :root {
+    --navy:#0b2545; --blue:#005eb8; --blue-light:#e6f0fa; --sky:#3d8fd8; --bg:#f3f6fa;
+    --ink:#1b2633; --muted:#64748b; --line:#dbe3ec; --card:#fff;
+    --ok:#1e7d45; --ok-bg:#e3f3e9; --warn:#a15c00; --warn-bg:#fdf0dc; --bad:#b3261e; --bad-bg:#fbe4e2;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 "Helvetica Neue",Arial,system-ui,sans-serif; color:var(--ink); background:var(--bg); }
+  a { color:var(--blue); }
+
+  header { background:var(--navy); color:#fff; }
+  .bar { max-width:1180px; margin:0 auto; padding:14px 24px; display:flex; align-items:center; gap:16px; }
+  .brand { font-weight:800; letter-spacing:3px; font-size:18px; }
+  .brand span { color:var(--sky); }
+  .divider { width:1px; height:22px; background:rgba(255,255,255,.3); }
+  .app { font-size:14px; letter-spacing:.5px; opacity:.9; }
+  .stripe { height:4px; background:linear-gradient(90deg,var(--blue),var(--sky)); }
+
+  .picker { background:#fff; border-bottom:1px solid var(--line); }
+  .picker .bar { padding:16px 24px; gap:14px; flex-wrap:wrap; align-items:flex-start; }
+  .field .lab { min-height:22px; }
+  .field { display:flex; flex-direction:column; gap:4px; min-width:220px; flex:1; }
+  .field .lab { display:flex; justify-content:space-between; align-items:center; }
+  .plus { padding:0 9px; height:22px; line-height:20px; font-size:16px; font-weight:700; color:#fff; background:var(--blue); border-color:var(--blue); border-radius:4px; }
+  .plus:hover { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .addrow { display:none; gap:6px; margin-top:6px; }
+  .addrow.open { display:flex; }
+  .addrow input { flex:1; }
+  .addrow button { padding:8px 12px; }
+  .field label { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; }
+  select, textarea, input[type=text] { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:4px; font:inherit; background:#fff; color:var(--ink); }
+  select:focus, textarea:focus, input:focus { outline:2px solid var(--sky); outline-offset:-1px; border-color:var(--sky); }
+
+  main { max-width:1180px; margin:0 auto; padding:24px; }
+  .hero { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; margin-bottom:18px; }
+  .hero h2 { margin:0; font-size:28px; color:var(--navy); font-weight:700; }
+  .hero .meta { color:var(--muted); }
+  .note { background:var(--blue-light); border-left:4px solid var(--blue); padding:10px 14px; border-radius:4px; margin-bottom:18px; color:var(--navy); }
+  .note.warn { background:var(--warn-bg); border-left-color:var(--warn); color:#5c3500; }
+
+  .tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+  .tile { background:#fff; border:1px solid var(--line); border-radius:6px; padding:14px; cursor:pointer; transition:border-color .15s, box-shadow .15s; }
+  .tile:hover { border-color:var(--blue); box-shadow:0 2px 10px rgba(0,94,184,.12); }
+  .tile b { display:block; font-size:17px; color:var(--navy); margin-bottom:6px; }
+
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:16px 18px; }
+  .card h3 { margin:0 0 10px; font-size:13px; font-weight:700; color:var(--navy); text-transform:uppercase; letter-spacing:.6px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .card.trigger { border-top:3px solid var(--blue); }
+  .tag { font-size:10px; font-weight:700; color:#fff; background:var(--blue); padding:2px 7px; border-radius:3px; letter-spacing:.4px; white-space:nowrap; }
+  .files { list-style:none; margin:0; padding:0; font-size:13px; }
+  .files li { padding:4px 0; border-bottom:1px solid #f0f3f7; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .files li:last-child { border-bottom:0; }
+  .files a { color:var(--ink); text-decoration:none; } .files a:hover { color:var(--blue); text-decoration:underline; }
+  .files li.del { display:flex; align-items:center; gap:6px; } .files li.del a { flex:1; overflow:hidden; text-overflow:ellipsis; }
+  .xdel { flex:none; border:1px solid var(--line); background:#fff; color:var(--bad); border-radius:4px; padding:0 7px; height:22px; line-height:20px; font-size:13px; cursor:pointer; }
+  .xdel:hover { background:var(--bad-bg); border-color:var(--bad); }
+  .cur { background:var(--ok-bg); color:var(--ok); border-radius:4px; padding:10px 14px; margin-top:12px; }
+  .cur a { color:var(--ok); font-weight:600; }
+  .none { color:var(--muted); font-size:13px; }
+  .section { margin-top:18px; }
+  .grid.section { grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); }
+  .section-title { font-size:15px; font-weight:700; color:var(--navy); margin:0 0 10px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+
+  button { font:inherit; padding:10px 18px; border-radius:4px; border:1px solid var(--line); background:#fff; color:var(--navy); cursor:pointer; font-weight:600; }
+  button:hover { border-color:var(--blue); color:var(--blue); }
+  button.primary { background:var(--blue); border-color:var(--blue); color:#fff; text-transform:uppercase; letter-spacing:.8px; font-size:13px; }
+  button.primary:hover { background:var(--navy); border-color:var(--navy); color:#fff; }
+  button:disabled { opacity:.55; cursor:default; }
+
+  .drop { border:2px dashed #b9c8d8; border-radius:6px; padding:22px; text-align:center; color:var(--muted); background:#fafcfe; }
+  .drop.over { border-color:var(--blue); background:var(--blue-light); color:var(--blue); }
+
+  .badge { font-size:11px; padding:2px 8px; border-radius:10px; background:#eef1f5; color:var(--muted); white-space:nowrap; font-weight:600; }
+  .badge.DONE { background:var(--ok-bg); color:var(--ok); }
+  .badge.exc { background:var(--warn-bg); color:var(--warn); }
+  .badge.API_ERROR { background:var(--bad-bg); color:var(--bad); }
+
+  .stats { display:flex; gap:28px; margin:10px 0 12px; flex-wrap:wrap; }
+  .stat b { display:block; font-size:26px; color:var(--navy); line-height:1.1; }
+  .stat span { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.5px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:#fff; background:var(--navy); font-weight:600; font-size:12px; }
+  .status { color:var(--muted); }
+  .error { color:var(--bad); }
+  .spin { display:inline-block; width:14px; height:14px; border:2px solid #cfd8e3; border-top-color:var(--blue); border-radius:50%; animation:s .8s linear infinite; vertical-align:-2px; }
+  @keyframes s { to { transform:rotate(360deg); } }
+  footer { text-align:center; color:var(--muted); font-size:12px; padding:30px 0; }
+  .viewer { display:grid; grid-template-columns:repeat(auto-fill,minmax(440px,1fr)); gap:16px; }
+  .vcard { border:1px solid #d6e0ec; border-radius:6px; padding:14px; background:#fff; display:grid; grid-template-columns:230px 1fr; gap:14px; }
+  .vcard .vnum { font-size:22px; font-weight:700; color:var(--navy); }
+  .vcard .vsub { color:#5a6b80; font-size:12px; margin-bottom:8px; }
+  .vcard dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:3px 10px; font-size:12px; }
+  .vcard dt { color:#5a6b80; } .vcard dd { margin:0; word-break:break-word; }
+  .chk { display:inline-block; padding:1px 7px; border-radius:10px; font-size:11px; font-weight:600; margin:2px 4px 0 0; }
+  .chk.ok { background:#d9ead3; color:#274e13; } .chk.bad { background:#f4cccc; color:#990000; }
+  .bar .spacer { flex:1; }
+  .gear { background:transparent; color:#fff; border:1px solid rgba(255,255,255,.4); padding:6px 14px; font-size:13px; }
+  .gear:hover { background:rgba(255,255,255,.12); color:#fff; border-color:#fff; }
+  .setup { max-width:620px; margin:30px auto; }
+  .setup .field { margin-bottom:14px; }
+  .setup p { margin:0 0 14px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">ALCON <span>LIGHTING</span></div>
+    <div class="divider"></div>
+    <div class="app">IES Private-Label Tool</div>
+    <div class="spacer"></div>
+    <button class="gear" id="settingsBtn" title="Data link and access key">Settings</button>
+  </div>
+  <div class="stripe"></div>
+</header>
+
+<div class="picker">
+  <div class="bar">
+    <div class="field">
+      <div class="lab"><label for="vendor">Vendor</label><button class="plus" id="addVendorBtn" title="Add a new vendor">+</button></div>
+      <select id="vendor"><option>Loading vendors…</option></select>
+      <div class="addrow" id="addVendorRow"><input type="text" id="newVendor" placeholder="New vendor name"><button class="primary" id="saveVendor">Add</button></div>
+    </div>
+    <div class="field">
+      <div class="lab"><label for="sku">SKU</label><button class="plus" id="addSkuBtn" title="Add a new SKU / product line to this vendor">+</button></div>
+      <select id="sku" disabled><option>Choose a vendor first</option></select>
+      <div class="addrow" id="addSkuRow"><input type="text" id="newSku" placeholder="New SKU, e.g. 13130"><button class="primary" id="saveSku">Add</button></div>
+      <div id="addmsg" class="status" style="font-size:12px"></div>
+    </div>
+    <div class="field">
+      <label for="find">Or type a SKU</label>
+      <input id="find" type="text" list="allSkus" placeholder="e.g. 13129">
+      <datalist id="allSkus"></datalist>
+    </div>
+  </div>
+</div>
+
+<main id="detail"><div class="none" style="text-align:center;margin-top:50px"><span class="spin"></span> Loading…</div></main>
+<footer>Alcon Lighting · IES private-label automation</footer>
+
+<script>
+let SKUS = [], CURRENT = null;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const when = (t) => t ? new Date(t).toLocaleString() : '';
+/* ---- Connection to the Google Apps Script data link (Web.gs). Nothing secret is stored in these files:
+   the data link and the access key are typed in Settings and kept only in this browser. ---- */
+const CFG = window.IES_CONFIG || {};
+function getLink() { return (localStorage.getItem('ies_link') || CFG.dataLink || '').trim(); }
+function getKey() { return (localStorage.getItem('ies_key') || '').trim(); }
+async function call(fn, ...args) {
+  const link = getLink(), key = getKey();
+  if (!link || !key) { showSettings('Enter the data link and the access key first.'); throw new Error('Not set up yet. Open Settings.'); }
+  let res;
+  try {
+    // text/plain keeps the request "simple", so Google answers without a CORS preflight.
+    res = await fetch(link, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key: key, fn: fn, args: args }) });
+  } catch (e) {
+    throw new Error('Could not reach Google. Check your internet connection and the data link in Settings (it must end with /exec and be deployed with access "Anyone").');
+  }
+  const text = await res.text();
+  let out;
+  try { out = JSON.parse(text); } catch (e) { throw new Error('The data link did not answer like the IES tool. Check it in Settings (Deploy > Manage deployments, the "Anyone" web app, link ending in /exec).'); }
+  if (!out.ok) { if (out.badKey) showSettings(out.error); throw new Error(out.error || 'Unknown error'); }
+  return out.result;
+}
+
+function statusText(s) { return ''; }
+function badge(s) { return ''; }
+
+function vendors() { return Array.from(new Set(SKUS.map(s => s.vendor))).sort((a, b) => a.localeCompare(b)); }
+function realSkus() { return SKUS.filter(s => s.id); }
+
+function fillVendors() {
+  const v = vendors();
+  $('#vendor').innerHTML = '<option value="">Select a vendor (' + v.length + ')</option>' +
+    v.map(x => '<option>' + esc(x) + '</option>').join('');
+  $('#allSkus').innerHTML = realSkus().map(s => '<option value="' + esc(s.sku) + '">' + esc(s.vendor) + '</option>').join('');
+}
+
+function fillSkus(vendor, selectedId) {
+  const list = realSkus().filter(s => s.vendor === vendor);
+  const sel = $('#sku');
+  sel.disabled = !vendor;
+  sel.innerHTML = vendor
+    ? '<option value="">Select a SKU (' + list.length + ')</option>' + list.map(s => {
+        const t = statusText(s);
+        return '<option value="' + s.id + '"' + (s.id === selectedId ? ' selected' : '') + '>' + esc(s.sku) + (t ? ' · ' + esc(t) : '') + '</option>';
+      }).join('')
+    : '<option>Choose a vendor first</option>';
+}
+
+function showVendor(vendor) {
+  CURRENT = null;
+  remember(vendor, '');
+  if (!vendor) { showHome(); return; }
+  const list = realSkus().filter(s => s.vendor === vendor);
+  $('#detail').innerHTML = '<div class="hero"><div><h2>' + esc(vendor) + '</h2><div class="meta">' + list.length + ' SKU folders. Pick one below, or press + next to SKU to add one.</div></div></div>' +
+    '<div class="tiles">' + list.map(s => '<div class="tile" data-id="' + s.id + '"><b>' + esc(s.sku) + '</b><span class="none">Open</span></div>').join('') + '</div>';
+  document.querySelectorAll('.tile').forEach(el => el.onclick = () => openSku(el.dataset.id));
+}
+
+function showHome() {
+  $('#detail').innerHTML = '<div class="hero"><div><h2>IES Private-Label Tool</h2><div class="meta">' + vendors().length + ' vendors · ' + realSkus().length + ' SKU folders</div></div></div>' +
+    '<div class="note">Choose a vendor, then a SKU. Upload the files, then press <b>RUN</b>. It checks watts, lumens and CCT against the Alcon spec (5%), checks Old Alcon, labels the IES files, removes the vendor name from everything it writes, runs an IES viewer QA (file name, manufacturer, catalog, lumens, watts, dimensions) and writes the QA sheet and manifest right away. Anything it cannot decide is listed with what is needed from you.</div>';
+}
+
+/** Remembers the open vendor/SKU so a reload comes back to the same page. */
+function remember(vendor, skuId) {
+  try { localStorage.setItem('ies_page', JSON.stringify({ vendor: vendor || '', sku: skuId || '' })); } catch (e) {}
+  try { const q = skuId ? '?sku=' + encodeURIComponent(skuId) : vendor ? '?vendor=' + encodeURIComponent(vendor) : location.pathname; history.replaceState(null, '', q); } catch (e) {}
+}
+
+async function openSku(id) {
+  const s = SKUS.find(x => x.id === id); if (!s) return;
+  remember(s.vendor, id);
+  $('#vendor').value = s.vendor; fillSkus(s.vendor, id);
+  $('#detail').innerHTML = '<div class="none" style="text-align:center;margin-top:50px"><span class="spin"></span> Loading ' + esc(s.sku) + '…</div>';
+  try { renderDetail(await call('apiSkuDetail', id)); }
+  catch (e) { $('#detail').innerHTML = '<p class="error">' + esc(e.message || e) + '</p>'; }
+}
+
+function fileList(files, canDelete) {
+  if (files === null) return '<div class="none">Folder not created yet</div>';
+  if (!files.length) return '<div class="none">Empty</div>';
+  return '<ul class="files">' + files.map(f => '<li' + (canDelete ? ' class="del"' : '') + '><a href="' + f.url + '" target="_blank" title="' + esc(f.name) + '">' + esc(f.name) + '</a>' +
+    (canDelete && f.id ? '<button class="xdel" data-id="' + esc(f.id) + '" data-name="' + esc(f.name) + '" title="Delete this file">&#10005; Delete</button>' : '') + '</li>').join('') + '</ul>';
+}
+
+function renderDetail(d) {
+  CURRENT = d;
+  const names = Object.keys(d.folders).sort((a, b) => {
+    const ia = d.uploadFolders.indexOf(a), ib = d.uploadFolders.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  });
+  let html = '<div class="hero"><div><h2>' + esc(d.sku) + '</h2><div class="meta">' + esc(d.vendor) + ' · <a href="' + d.url + '" target="_blank">Open in Google Drive</a></div></div>' +
+    '<div class="row"><span id="runmsg" class="status">' + '' + '</span><button class="primary" id="run">RUN</button></div></div>';
+
+  html += '<div class="grid">' + names.map(n => '<div class="card"><h3>' + esc(n) + '</h3>' + fileList(d.folders[n], d.uploadFolders.indexOf(n) >= 0) + '</div>').join('') + '</div>';
+
+  const lr = d.lastRun;
+  html += '<div class="section card"><div class="section-title">Last run</div>';
+  if (lr) {
+    const g = (k) => esc(lr.summary[k] || '0');
+    html += '<div class="meta status">' + when(lr.at) + '</div><div class="stats">' +
+      [['Processed', g('Processed')], ['Existing unchanged', g('Existing unchanged')], ['Skipped', g('Skipped')], ['Exceptions', g('Exceptions')], ['IES viewer QA', esc(lr.summary['IES viewer QA'] || '-')]]
+        .map(x => '<div class="stat"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>').join('') + '</div>' +
+      (lr.summary['Summary'] ? '<p>' + esc(lr.summary['Summary']) + '</p>' : '') +
+      '<div class="row"><a href="' + lr.url + '" target="_blank">QA report</a>' + (d.outUrl ? ' · <a href="' + d.outUrl + '" target="_blank">New Alcon folder</a>' : '') + '</div>';
+    if (lr.current && lr.current.length) {
+      html += '<div class="cur"><b>Old Alcon IES still current (' + lr.current.length + '):</b> same photometry as the vendor IES and passes QA, so it was kept, not relabeled.<ul class="files" style="margin-top:6px">' +
+        lr.current.map(c => '<li>&#10003; ' + (c.url ? '<a href="' + esc(c.url) + '" target="_blank">' + esc(c.name) + '</a>' : esc(c.name)) + '</li>').join('') + '</ul></div>';
+    }
+    if (lr.exceptions.length) {
+      html += '<table style="margin-top:14px"><tr><th>File</th><th>Type</th><th>Details</th><th>Needed from you</th></tr>' +
+        lr.exceptions.map(x => '<tr><td>' + esc(x.file) + '</td><td>' + esc(x.type) + '</td><td>' + esc(x.details) + '</td><td>' + esc(x.need) + '</td></tr>').join('') + '</table>';
+    }
+  } else {
+    html += '<div class="none">Not run yet. Upload the files and press RUN.</div>';
+  }
+  html += '</div>';
+
+  html += '<div class="grid section"><div class="card"><div class="section-title">Upload files</div>' +
+    '<div class="field" style="margin-bottom:10px"><label for="dest">Into folder</label><select id="dest">' +
+    d.uploadFolders.map(n => '<option>' + esc(n) + '</option>').join('') + '</select></div>' +
+    '<div class="drop" id="drop">Drop files here or <a href="#" id="pick">choose files</a><input type="file" id="file" multiple hidden></div>' +
+    '<div id="upmsg" class="status" style="margin-top:8px"></div></div>' +
+    '<div class="card"><div class="section-title">Decisions for this SKU</div>' +
+    '<div class="none" style="margin-bottom:8px">One per line, for example:<br>"Approved: 6% lumen tolerance"<br>"Vendor IES 1 = 13128-MD-H-30K-WH" (Alcon part number for the 1st file in Vendor IES File, sorted by name)<br>"watts: 30" or "lumens: 2430" (if the spec values cannot be read)<br>"vendor terms: word1, word2" (extra vendor words to remove)<br>"dimensions ok" (accept the IES luminous size)</div>' +
+    '<textarea id="notes" rows="4">' + esc(d.notes) + '</textarea>' +
+    '<div class="row" style="margin-top:10px"><button id="saveNotes">Save decisions</button><span id="notesmsg" class="status"></span></div></div></div>';
+
+  if (d.viewer && d.viewer.length) {
+    html += '<div class="section card"><div class="section-title">IES viewer QA (labeled files)</div><div class="viewer">' + d.viewer.map(viewerCard).join('') + '</div></div>';
+  }
+  html += '<div class="section card"><div class="section-title">New Alcon (outputs)</div>' + fileList(d.outputs) + '</div>';
+  $('#detail').innerHTML = html;
+  wire(d);
+}
+
+function polarSvg(v) {
+  const R = 100, cx = 115, cy = 115;
+  const max = Math.max(1, ...v.c0.map(p => p[1]), ...v.c90.map(p => p[1]));
+  const pts = (arr, side) => arr.map(p => { const a = p[0] * Math.PI / 180, r = p[1] / max * R; return (cx + side * r * Math.sin(a)).toFixed(1) + ',' + (cy + r * Math.cos(a)).toFixed(1); }).join(' ');
+  let g = '';
+  [0.25, 0.5, 0.75, 1].forEach(f => { g += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (R * f) + '" fill="none" stroke="#dbe4ef"/>'; });
+  for (let a = 0; a < 180; a += 30) { const t = a * Math.PI / 180; g += '<line x1="' + (cx - R * Math.sin(t)) + '" y1="' + (cy - R * Math.cos(t)) + '" x2="' + (cx + R * Math.sin(t)) + '" y2="' + (cy + R * Math.cos(t)) + '" stroke="#e8eef5"/>'; }
+  const curve = (arr, color, dash) => arr.length ? '<polyline fill="none" stroke="' + color + '" stroke-width="2"' + (dash ? ' stroke-dasharray="5 3"' : '') + ' points="' + pts(arr, 1) + '"/><polyline fill="none" stroke="' + color + '" stroke-width="2"' + (dash ? ' stroke-dasharray="5 3"' : '') + ' points="' + pts(arr, -1) + '"/>' : '';
+  g += curve(v.c90, '#3d8fd8', true) + curve(v.c0, '#0b2545', false);
+  g += '<text x="' + (cx + 4) + '" y="' + (cy + R - 4) + '" font-size="10" fill="#5a6b80">' + Math.round(max) + ' cd</text>';
+  return '<svg viewBox="0 0 230 250" width="230" height="250">' + g +
+    '<text x="6" y="244" font-size="10" fill="#0b2545">&#9644; 0-180</text><text x="80" y="244" font-size="10" fill="#3d8fd8">- - 90-270</text></svg>';
+}
+
+function viewerCard(v) {
+  const chk = (ok, label) => '<span class="chk ' + (ok ? 'ok' : 'bad') + '">' + (ok ? '&#10003; ' : '&#10007; ') + label + '</span>';
+  const num = (x, d) => x == null ? '-' : (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toLocaleString();
+  return '<div class="vcard"><div>' + polarSvg(v) + '</div><div>' +
+    '<div class="vnum">' + (v.rated < 0 ? '-1 (' + num(v.lumens, 1) + ')' : num(v.lumens, 1)) + ' lm</div>' +
+    '<div class="vsub">' + num(v.maxCd, 1) + ' cd max · ' + num(v.watts, 1) + ' W' + (v.lumens && v.watts ? ' · ' + num(v.lumens / v.watts, 1) + ' lm/W' : '') + '</div>' +
+    '<dl><dt>Filename</dt><dd><a href="' + v.url + '" target="_blank">' + esc(v.name) + '</a></dd>' +
+    '<dt>Test</dt><dd>' + esc(v.test || '-') + '</dd>' +
+    '<dt>Manufacturer</dt><dd>' + esc(v.manufac || '-') + '</dd>' +
+    '<dt>Luminaire catalog</dt><dd>' + esc(v.lumcat || '-') + '</dd>' +
+    '<dt>Luminaire</dt><dd>' + esc(v.luminaire || '-') + '</dd>' +
+    '<dt>Lamp catalog</dt><dd>' + esc(v.lampcat || '-') + '</dd>' +
+    '<dt>Dimensions</dt><dd>' + esc(v.dims || '-') + '</dd></dl>' +
+    '<div style="margin-top:8px">' + chk(v.nameOk, 'File name = catalog') + chk(v.manufacOk, 'Alcon Lighting') + chk(!v.vendorHit, 'No vendor name') + '</div>' +
+    (v.error ? '<div class="error">' + esc(v.error) + '</div>' : '') +
+    '</div></div>';
+}
+
+function wire(d) {
+  const drop = $('#drop'), input = $('#file');
+  $('#pick').onclick = (e) => { e.preventDefault(); input.click(); };
+  input.onchange = () => upload(input.files);
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => upload(e.dataTransfer.files));
+
+  document.querySelectorAll('.xdel').forEach(b => b.onclick = async () => {
+    if (!confirmDelete(b)) return;
+    b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+    try { renderDetail(await call('apiDeleteFile', d.id, b.dataset.id)); $('#upmsg').textContent = 'Deleted ' + b.dataset.name + ' (it is in the Google Drive trash for 30 days).'; }
+    catch (e) { b.disabled = false; b.innerHTML = '&#10005; Delete'; $('#upmsg').innerHTML = '<span class="error">' + esc(e.message || e) + '</span>'; }
+  });
+
+  $('#saveNotes').onclick = async () => {
+    $('#notesmsg').innerHTML = '<span class="spin"></span>';
+    try { await call('apiSaveNotes', d.id, $('#notes').value); $('#notesmsg').textContent = 'Saved'; }
+    catch (e) { $('#notesmsg').innerHTML = '<span class="error">' + esc(e.message || e) + '</span>'; }
+  };
+
+  $('#run').onclick = async () => {
+    const btn = $('#run'); btn.disabled = true;
+    const t0 = Date.now();
+    const tick = () => { const el = $('#runmsg'); if (el) el.innerHTML = '<span class="spin"></span> Running… ' + Math.round((Date.now() - t0) / 1000) + ' s (saves Decisions, reads spec, labels IES, writes QA)'; };
+    tick(); const timer = setInterval(tick, 1000);
+    const notesBox = $('#notes');
+    try {
+      // RUN starts at once and saves the Decisions box in the same step.
+      const fresh = await call('apiRunNow', d.id, notesBox ? notesBox.value : undefined);
+      clearInterval(timer);
+      renderDetail(fresh);
+      const q = fresh.lastRun && fresh.lastRun.exceptions ? fresh.lastRun.exceptions.length : 0;
+      $('#runmsg').textContent = 'Done in ' + Math.round((Date.now() - t0) / 1000) + ' s' + (q ? ': ' + q + ' item(s) need you, see below.' : '.');
+      call('apiAfterRun', fresh.id).catch(() => {}); // Google Sheets version: fills the QA tabs in the background
+    } catch (e) {
+      clearInterval(timer);
+      $('#runmsg').innerHTML = '<span class="error">' + esc(e.message || e) + '</span>'; btn.disabled = false;
+    }
+  };
+}
+
+/** First click turns the button into "Sure?", second click deletes (no pop-up dialog). */
+function confirmDelete(b) {
+  if (b.dataset.armed) return true;
+  b.dataset.armed = '1'; b.textContent = 'Click again to delete';
+  setTimeout(() => { if (b.isConnected && !b.disabled) { delete b.dataset.armed; b.innerHTML = '&#10005; Delete'; } }, 4000);
+  return false;
+}
+
+async function upload(fileList) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  const dest = $('#dest').value, msg = $('#upmsg');
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    msg.innerHTML = '<span class="spin"></span> Uploading ' + esc(f.name) + ' (' + (i + 1) + ' of ' + files.length + ')';
+    const b64 = await new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = fail; r.readAsDataURL(f); });
+    try { await call('apiUpload', CURRENT.id, dest, f.name, b64, f.type); }
+    catch (e) { msg.innerHTML = '<span class="error">' + esc(f.name) + ': ' + esc(e.message || e) + '</span>'; return; }
+  }
+  const d = await call('apiSkuDetail', CURRENT.id);
+  renderDetail(d);
+  $('#upmsg').textContent = files.length + ' file' + (files.length > 1 ? 's' : '') + ' uploaded to ' + dest + '.' +
+    ' Press RUN when all files are in.';
+}
+
+
+$('#vendor').onchange = () => { fillSkus($('#vendor').value); showVendor($('#vendor').value); };
+$('#sku').onchange = () => { if ($('#sku').value) openSku($('#sku').value); };
+$('#find').onchange = () => {
+  const q = $('#find').value.trim().toLowerCase();
+  if (!q) return;
+  const hit = realSkus().find(s => s.sku.toLowerCase() === q) || realSkus().find(s => s.sku.toLowerCase().includes(q));
+  if (hit) { openSku(hit.id); $('#find').value = ''; }
+};
+
+// ---- + buttons ----
+const toggle = (row, input) => { $(row).classList.toggle('open'); if ($(row).classList.contains('open')) $(input).focus(); };
+$('#addVendorBtn').onclick = () => toggle('#addVendorRow', '#newVendor');
+$('#addSkuBtn').onclick = () => {
+  if (!$('#vendor').value) { $('#addmsg').textContent = 'Pick a vendor first (or add one with + next to Vendor).'; return; }
+  toggle('#addSkuRow', '#newSku');
+};
+async function reloadList() { SKUS = await call('apiListSkus'); fillVendors(); }
+$('#saveVendor').onclick = async () => {
+  const name = $('#newVendor').value.trim(); if (!name) return;
+  $('#addmsg').innerHTML = '<span class="spin"></span> Adding vendor…';
+  try {
+    const r = await call('apiAddVendor', name);
+    await reloadList();
+    $('#vendor').value = r.vendor; fillSkus(r.vendor); showVendor(r.vendor);
+    $('#newVendor').value = ''; $('#addVendorRow').classList.remove('open');
+    $('#addmsg').textContent = (r.created ? 'Added vendor ' : 'Vendor already exists: ') + r.vendor + '. Now press + next to SKU.';
+  } catch (e) { $('#addmsg').innerHTML = '<span class="error">' + esc(e.message || e) + '</span>'; }
+};
+$('#saveSku').onclick = async () => {
+  const name = $('#newSku').value.trim(), vendor = $('#vendor').value; if (!name || !vendor) return;
+  $('#addmsg').innerHTML = '<span class="spin"></span> Creating SKU folders…';
+  try {
+    const r = await call('apiAddSku', vendor, name);
+    await reloadList();
+    $('#newSku').value = ''; $('#addSkuRow').classList.remove('open');
+    $('#addmsg').textContent = (r.created ? 'Added ' : 'Already existed, filled in missing folders for ') + r.sku + '. Upload files below.';
+    openSku(r.id);
+  } catch (e) { $('#addmsg').innerHTML = '<span class="error">' + esc(e.message || e) + '</span>'; }
+};
+$('#newVendor').onkeydown = (e) => { if (e.key === 'Enter') $('#saveVendor').click(); };
+$('#newSku').onkeydown = (e) => { if (e.key === 'Enter') $('#saveSku').click(); };
+
+/** On load: open the page that was open before the reload (link ?sku=... or last page). */
+function restorePage() {
+  let done = false;
+  const go = (vendor, sku) => {
+    if (done) return; done = true;
+    if (sku && SKUS.some(x => x.id === sku)) return openSku(sku);
+    if (vendor && SKUS.some(x => x.vendor === vendor)) { $('#vendor').value = vendor; fillSkus(vendor); return showVendor(vendor); }
+    showHome();
+  };
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('ies_page') || '{}'); } catch (e) {}
+  const p = new URLSearchParams(location.search);
+  if (p.get('sku') || p.get('vendor')) go(p.get('vendor'), p.get('sku')); else go(saved.vendor, saved.sku);
+}
+
+/** Settings: data link (/exec) + access key, saved in this browser only. */
+function showSettings(msg) {
+  $('#detail').innerHTML = '<div class="card setup"><div class="section-title">Settings</div>' +
+    (msg ? '<div class="note warn">' + esc(msg) + '</div>' : '') +
+    '<p class="none">Saved only in this browser on this computer. Nothing is saved in the website files.</p>' +
+    '<div class="field"><label for="setLink">Data link (Apps Script web app, ends with /exec)</label><input type="text" id="setLink" placeholder="https://script.google.com/macros/s/.../exec" value="' + esc(getLink()) + '"></div>' +
+    '<div class="field"><label for="setKey">Access key (from makeWebsiteKey)</label><input type="text" id="setKey" autocomplete="off" value="' + esc(getKey()) + '"></div>' +
+    '<div class="row"><button class="primary" id="setSave">Save and connect</button><button id="setForget">Forget on this computer</button><span id="setMsg" class="status"></span></div></div>';
+  $('#setSave').onclick = async () => {
+    const link = $('#setLink').value.trim(), key = $('#setKey').value.trim();
+    if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(link)) { $('#setMsg').innerHTML = '<span class="error">The data link must start with https://script.google.com/ and end with /exec.</span>'; return; }
+    if (!key) { $('#setMsg').innerHTML = '<span class="error">Paste the access key.</span>'; return; }
+    localStorage.setItem('ies_link', link); localStorage.setItem('ies_key', key);
+    $('#setMsg').innerHTML = '<span class="spin"></span> Connecting…';
+    try { await call('ping'); start(); }
+    catch (e) { const m = $('#setMsg'); if (m) m.innerHTML = '<span class="error">' + esc(e.message || e) + '</span>'; }
+  };
+  $('#setForget').onclick = () => { localStorage.removeItem('ies_link'); localStorage.removeItem('ies_key'); localStorage.removeItem('ies_page'); SKUS = []; fillVendors(); showSettings('Forgotten. Enter them again to use the tool on this computer.'); };
+}
+$('#settingsBtn').onclick = () => showSettings();
+
+function start() {
+  if (!getLink() || !getKey()) { showSettings('First time on this computer: paste the data link and the access key.'); return; }
+  $('#detail').innerHTML = '<div class="none" style="text-align:center;margin-top:50px"><span class="spin"></span> Loading…</div>';
+  call('apiListSkus').then(list => { SKUS = list; fillVendors(); restorePage(); })
+    .catch(e => { if (!$('#setMsg')) $('#detail').innerHTML = '<p class="error">Could not load SKUs: ' + esc(e.message || e) + '</p>'; });
+}
+start();
+</script>
+</body>
+</html>
